@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>DCA ZONES · XAUUSD</title>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080F1E; --panel:#0C1628; --panel2:#0E1A30; --border:#1E3A6E; --frame:#2C5282;
+    --text:#CDD6F4; --muted:#6C7A9C; --green:#00C896; --red:#FF4757; --orange:#FFA502;
+    --gold:#FFD700; --blue:#74B9FF; --navy:#0D2A5C;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased;
+    padding-bottom:24px;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px; border-bottom:1px solid var(--border);
+    position:sticky; top:0; background:var(--bg); z-index:10;
+  }
+  header h1{font-size:15px; letter-spacing:.06em; margin:0; font-weight:700;}
+  header h1 span{color:var(--gold);}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+  .dot.off{background:var(--muted);}
+  .dot.on{background:var(--green); box-shadow:0 0 6px var(--green);}
+  #statusTxt{font-size:11px; color:var(--muted);}
+
+  .settings{
+    margin:12px 16px; padding:12px; background:var(--panel); border:1px solid var(--border);
+    border-radius:10px; display:none; gap:8px; flex-direction:column;
+  }
+  .settings.open{display:flex;}
+  .settings label{font-size:11px; color:var(--muted); margin-bottom:2px; display:block;}
+  .settings input{
+    width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border);
+    background:var(--panel2); color:var(--text); font-family:'JetBrains Mono',monospace; font-size:13px;
+  }
+  .settings button, .toggleBtn{
+    padding:9px 14px; border-radius:8px; border:none; background:var(--blue); color:#04122B;
+    font-weight:700; font-size:13px; cursor:pointer;
+  }
+  .toggleBtn{background:transparent; border:1px solid var(--border); color:var(--muted);}
+
+  .ticker{
+    margin:18px 16px 10px; display:flex; align-items:center; gap:16px;
+  }
+  .ring{
+    width:78px; height:78px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    border:3px solid var(--muted); transition:border-color .4s, box-shadow .4s;
+  }
+  .ring.buy{border-color:var(--green); box-shadow:0 0 18px rgba(0,200,150,.45); animation:pulse 1.8s infinite;}
+  .ring.sell{border-color:var(--red); box-shadow:0 0 18px rgba(255,71,87,.45); animation:pulse 1.8s infinite;}
+  .ring.wait{border-color:var(--orange);}
+  @keyframes pulse{0%{transform:scale(1);}50%{transform:scale(1.06);}100%{transform:scale(1);}}
+  .ring-inner{font-size:10px; font-weight:700; color:var(--text); text-align:center;}
+  .price-block .price{font-size:30px; font-weight:700;}
+  .price-block .sub{font-size:12px; color:var(--muted); margin-top:2px;}
+  .badge{
+    display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700;
+    margin-top:6px;
+  }
+  .badge.buy{background:rgba(0,200,150,.15); color:var(--green);}
+  .badge.sell{background:rgba(255,71,87,.15); color:var(--red);}
+  .badge.wait{background:rgba(255,165,2,.15); color:var(--orange);}
+
+  .panel{
+    margin:14px 16px; background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:14px;
+  }
+  .panel h2{font-size:11px; letter-spacing:.08em; color:var(--muted); margin:0 0 10px; text-transform:uppercase;}
+
+  .scores{display:flex; gap:12px;}
+  .score{flex:1;}
+  .score .lbl{font-size:11px; color:var(--muted); display:flex; justify-content:space-between;}
+  .score .bar{height:8px; border-radius:6px; background:var(--panel2); margin-top:6px; overflow:hidden;}
+  .score .fill{height:100%; border-radius:6px;}
+  .score.buy .fill{background:var(--green);}
+  .score.sell .fill{background:var(--red);}
+  .score .val{font-family:'JetBrains Mono',monospace; font-weight:700; font-size:16px; margin-top:4px;}
+
+  #chart{height:320px; margin:14px 16px; border-radius:12px; overflow:hidden; border:1px solid var(--border);}
+
+  .zonelist{display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;}
+  .zonecard{
+    flex:0 0 auto; min-width:78px; background:var(--panel2); border:1px solid var(--border);
+    border-radius:8px; padding:8px 10px; text-align:center;
+  }
+  .zonecard .nm{font-size:10px; color:var(--muted);}
+  .zonecard .vl{font-family:'JetBrains Mono',monospace; font-size:12px; margin-top:3px;}
+  .zonecard .ds{font-size:10px; margin-top:2px;}
+
+  .dcagrid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+  .dcacard{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px;}
+  .dcacard .nm{font-size:11px; color:var(--muted);}
+  .dcacard .vl{font-family:'JetBrains Mono',monospace; font-size:16px; font-weight:700; margin-top:4px;}
+
+  .footer-note{margin:18px 16px 0; font-size:11px; color:var(--muted); line-height:1.5;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DCA <span>ZONES</span> · XAUUSD</h1>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span id="statusTxt"><span class="dot off" id="statusDot"></span>Chưa kết nối</span>
+    <button class="toggleBtn" id="settingsBtn">Cài đặt</button>
+  </div>
+</header>
+
+<div class="settings" id="settingsPanel">
+  <div>
+    <label>Backend URL (VD: http://203.0.113.10:8000)</label>
+    <input id="backendUrl" placeholder="http://VPS_IP:8000" />
+  </div>
+  <div>
+    <label>Token</label>
+    <input id="apiToken" placeholder="Token đặt trong main.py" />
+  </div>
+  <div>
+    <label>Khung thời gian</label>
+    <input id="tfInput" value="M15" placeholder="M15 / H1 / H4 / D1" />
+  </div>
+  <button id="connectBtn">Kết nối</button>
+</div>
+
+<div class="ticker">
+  <div class="ring wait" id="ring"><div class="ring-inner" id="ringTxt">--</div></div>
+  <div class="price-block">
+    <div class="price mono" id="priceVal">-- </div>
+    <div class="sub" id="biasTxt">Chưa có dữ liệu</div>
+    <div class="badge wait" id="signalBadge">CHỜ KẾT NỐI</div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Probability Score</h2>
+  <div class="scores">
+    <div class="score buy">
+      <div class="lbl"><span>BUY</span><span id="buyRank">--</span></div>
+      <div class="bar"><div class="fill" id="buyFill" style="width:0%"></div></div>
+      <div class="val" id="buyVal">0</div>
+    </div>
+    <div class="score sell">
+      <div class="lbl"><span>SELL</span><span id="sellRank">--</span></div>
+      <div class="bar"><div class="fill" id="sellFill" style="width:0%"></div></div>
+      <div class="val" id="sellVal">0</div>
+    </div>
+  </div>
+</div>
+
+<div id="chart"></div>
+
+<div class="panel">
+  <h2>Vùng giá quan trọng</h2>
+  <div class="zonelist" id="zoneList"><div class="zonecard"><div class="nm">Chưa có</div></div></div>
+</div>
+
+<div class="panel">
+  <h2>Kế hoạch DCA</h2>
+  <div class="dcagrid">
+    <div class="dcacard"><div class="nm">E1</div><div class="vl" id="e1Val">--</div></div>
+    <div class="dcacard"><div class="nm">E2</div><div class="vl" id="e2Val">--</div></div>
+    <div class="dcacard"><div class="nm">E3</div><div class="vl" id="e3Val">--</div></div>
+    <div class="dcacard"><div class="nm">TP</div><div class="vl" id="tpVal">--</div></div>
+  </div>
+</div>
+
+<div class="footer-note">
+  Dashboard này đọc dữ liệu trực tiếp từ MT5 trên VPS của bạn qua backend Python (Phase 4).
+  Token chỉ được giữ trong bộ nhớ tạm của trang — sẽ mất khi tải lại trang, không lưu trên máy.
+</div>
+
+<script>
+  let backendUrl = "";
+  let apiToken = "";
+  let ws = null;
+  let chart, candleSeries;
+  let priceLines = {};
+
+  document.getElementById('settingsBtn').onclick = () => {
+    document.getElementById('settingsPanel').classList.toggle('open');
+  };
+
+  function setStatus(connected, text){
+    document.getElementById('statusDot').className = 'dot ' + (connected ? 'on' : 'off');
+    document.getElementById('statusTxt').innerHTML =
+      '<span class="dot ' + (connected?'on':'off') + '"></span>' + text;
+  }
+
+  function initChart(){
+    const el = document.getElementById('chart');
+    el.innerHTML = "";
+    chart = LightweightCharts.createChart(el, {
+      layout:{ background:{color:'#0C1628'}, textColor:'#CDD6F4' },
+      grid:{ vertLines:{color:'#1E3A6E'}, horzLines:{color:'#1E3A6E'} },
+      timeScale:{ timeVisible:true, secondsVisible:false, borderColor:'#2C5282' },
+      rightPriceScale:{ borderColor:'#2C5282' },
+      crosshair:{ mode:1 },
+    });
+    candleSeries = chart.addCandlestickSeries({
+      upColor:'#00C896', downColor:'#FF4757', borderVisible:false,
+      wickUpColor:'#00C896', wickDownColor:'#FF4757',
+    });
+    new ResizeObserver(()=> chart.applyOptions({width: el.clientWidth}) ).observe(el);
+  }
+
+  async function loadCandles(){
+    const tf = document.getElementById('tfInput').value || "M15";
+    try{
+      const res = await fetch(`${backendUrl}/api/candles?timeframe=${tf}&count=300&token=${apiToken}`);
+      const data = await res.json();
+      const bars = data.map(d => ({time:d.time, open:d.open, high:d.high, low:d.low, close:d.close}));
+      candleSeries.setData(bars);
+    }catch(e){ console.error("Loi tai nen:", e); }
+  }
+
+  function setPriceLine(name, price, color, title){
+    if(price === null || price === undefined) return;
+    if(priceLines[name]) candleSeries.removePriceLine(priceLines[name]);
+    priceLines[name] = candleSeries.createPriceLine({
+      price, color, lineWidth:1, lineStyle:2, axisLabelVisible:true, title,
+    });
+  }
+
+  function updateDashboard(z){
+    if(!z || z.error) return;
+    document.getElementById('priceVal').textContent = z.price.toFixed(2);
+    document.getElementById('biasTxt').textContent =
+      `Bias: ${z.bias}  ·  RSI ${z.rsi}  ·  Gần: ${z.nearest.name} (${z.nearest.dist_pip}p)`;
+
+    const ring = document.getElementById('ring');
+    const ringTxt = document.getElementById('ringTxt');
+    const badge = document.getElementById('signalBadge');
+    let cls = 'wait', label = 'CHỜ VÙNG';
+    if(z.near_zone){
+      cls = z.direction === 'BUY' ? 'buy' : 'sell';
+      label = z.direction === 'BUY' ? 'GẦN VÙNG MUA' : 'GẦN VÙNG BÁN';
+    }
+    ring.className = 'ring ' + cls;
+    ringTxt.textContent = z.nearest.dist_pip + 'p';
+    badge.className = 'badge ' + cls;
+    badge.textContent = label;
+
+    document.getElementById('e1Val').textContent = z.dca.e1 ? z.dca.e1.toFixed(2) : '--';
+    document.getElementById('e2Val').textContent = z.dca.e2 ? z.dca.e2.toFixed(2) : '--';
+    document.getElementById('e3Val').textContent = z.dca.e3 ? z.dca.e3.toFixed(2) : '--';
+    document.getElementById('tpVal').textContent = z.dca.tp ? z.dca.tp.toFixed(2) : '--';
+
+    const zoneList = document.getElementById('zoneList');
+    zoneList.innerHTML = '';
+    Object.entries(z.levels || {}).forEach(([name, val]) => {
+      const dist = Math.round(Math.abs(z.price - val) / 0.1);
+      const near = dist <= 30;
+      const card = document.createElement('div');
+      card.className = 'zonecard';
+      card.innerHTML = `<div class="nm">${name}</div>
+        <div class="vl">${val.toFixed(2)}</div>
+        <div class="ds" style="color:${near?'#FFA502':'#6C7A9C'}">${dist}p</div>`;
+      zoneList.appendChild(card);
+    });
+
+    setPriceLine('nearest', z.nearest.value, '#FFA502', 'Vùng gần');
+    setPriceLine('e1', z.dca.e1, '#74B9FF', 'E1');
+    setPriceLine('e2', z.dca.e2, '#74B9FF', 'E2');
+    setPriceLine('e3', z.dca.e3, '#74B9FF', 'E3');
+    setPriceLine('tp', z.dca.tp, '#FFD700', 'TP');
+  }
+
+  function connectWS(){
+    if(ws) ws.close();
+    ws = new WebSocket(backendUrl.replace('http','ws') + `/ws?token=${apiToken}`);
+    ws.onopen = () => setStatus(true, 'Đã kết nối realtime');
+    ws.onclose = () => setStatus(false, 'Mất kết nối — đang thử lại...');
+    ws.onerror = () => setStatus(false, 'Lỗi kết nối WebSocket');
+    ws.onmessage = (msg) => {
+      const data = JSON.parse(msg.data);
+      updateDashboard(data);
+    };
+  }
+
+  document.getElementById('connectBtn').onclick = async () => {
+    backendUrl = document.getElementById('backendUrl').value.trim().replace(/\/$/,'');
+    apiToken = document.getElementById('apiToken').value.trim();
+    if(!backendUrl || !apiToken){ alert('Nhập đủ Backend URL và Token'); return; }
+    setStatus(false, 'Đang kết nối...');
+    initChart();
+    await loadCandles();
+    connectWS();
+    setInterval(loadCandles, 30000); // refresh nen moi 30s
+    document.getElementById('settingsPanel').classList.remove('open');
+  };
+
+  initChart();
+</script>
+</body>
+</html>
